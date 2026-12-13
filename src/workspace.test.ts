@@ -4,15 +4,23 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import {
+  attributeTurnChanges,
+  commitAll,
   createCheckpoint,
   createWorktree,
+  diffBetweenCheckpoints,
   diffFromCheckpoint,
+  getDefaultBranch,
   getDiff,
   getStatus,
+  isBinaryFormat,
   isMainWorktree,
+  listBranches,
   listCheckpoints,
   listWorktrees,
+  parseUnifiedPatch,
   pruneCheckpoints,
+  pushBranch,
   removeWorktree,
   restoreCheckpoint,
   runGit,
@@ -166,6 +174,63 @@ describe("@piyush-gambhir/git-workspace", () => {
       const pruned = await pruneCheckpoints(wt.path, { keepLast: 1 });
       assert.equal(pruned, 1);
       assert.equal((await listCheckpoints(wt.path)).length, 1);
+    } finally {
+      await removeWorktree(repo, wt.path, { force: true, deleteBranch: true });
+    }
+  });
+
+  it("detects binary formats, parses unified hunks, diffs checkpoints, and attributes turn changes", async () => {
+    assert.equal(isBinaryFormat("docs/report.pdf"), true);
+    assert.equal(isBinaryFormat("assets/icon.png"), true);
+    assert.equal(isBinaryFormat("assets/logo.svg"), false);
+
+    const wt = await createWorktree({
+      repoPath: repo,
+      branch: "feat/enriched-diff",
+      worktreeRoot: path.join(root, "worktrees"),
+    });
+
+    try {
+      // Pre-existing dirty file before the turn starts.
+      await writeFile(path.join(wt.path, "README.md"), "# Demo\nline 1\npre-existing edit\n", "utf8");
+      const preTurn = await createCheckpoint(wt.path, { label: "pre-turn" });
+
+      // Agent edits app.ts and writes a text-header PDF (should still be treated as binary!).
+      await writeFile(path.join(wt.path, "app.ts"), "export const v = 42;\nexport const next = true;\n", "utf8");
+      await writeFile(path.join(wt.path, "spec.pdf"), "%PDF-1.7\nfake text header\n", "utf8");
+      const postTurn = await createCheckpoint(wt.path, { label: "post-turn" });
+
+      const between = await diffBetweenCheckpoints(wt.path, preTurn.id, postTurn.id);
+      const pdf = between.files.find((f) => f.path === "spec.pdf");
+      assert.ok(pdf);
+      assert.equal(pdf.binary, true);
+      assert.equal(pdf.patch, "");
+
+      const app = between.files.find((f) => f.path === "app.ts");
+      assert.ok(app);
+      const hunks = parseUnifiedPatch(app.patch);
+      assert.equal(hunks.length, 1);
+      assert.ok(hunks[0]?.lines.some((l) => l.type === "add" && l.content === "export const v = 42;" && l.newLineNumber === 1));
+      assert.ok(hunks[0]?.lines.some((l) => l.type === "del" && l.content === "export const v = 1;" && l.oldLineNumber === 1));
+
+      const attribution = await attributeTurnChanges(wt.path, preTurn.id);
+      assert.ok(attribution.turnFiles.some((f) => f.path === "app.ts"));
+      assert.ok(attribution.preExistingFiles.some((f) => f.path === "README.md"));
+      assert.ok(!attribution.preExistingFiles.some((f) => f.path === "app.ts"));
+
+      // Branch helpers & guardrails.
+      assert.equal(await getDefaultBranch(wt.path), "main");
+      const branches = await listBranches(wt.path);
+      assert.ok(branches.some((b) => b.name === "feat/enriched-diff" && b.current));
+
+      await assert.rejects(() => commitAll(repo, "blocked on main"), /Refusing to commitAll in the main worktree/);
+      const commitOid = await commitAll(wt.path, "Commit inside linked worktree");
+      assert.match(commitOid, /^[0-9a-f]{40}$/);
+
+      await assert.rejects(
+        () => pushBranch(repo, { forceWithLease: true }),
+        /Refusing to force-push protected branch "main"/,
+      );
     } finally {
       await removeWorktree(repo, wt.path, { force: true, deleteBranch: true });
     }

@@ -1,3 +1,4 @@
+import { isBinaryFormat } from "./binary.ts";
 import { resolveRef, runGit } from "./exec.ts";
 
 export type DiffFileStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "untracked";
@@ -149,11 +150,14 @@ export async function getDiff(cwd: string, options: GetDiffOptions = {}): Promis
 
   for (const meta of metas) {
     const st = stats.get(meta.path) ?? { additions: 0, deletions: 0, binary: false };
-    totalAdditions += st.additions;
-    totalDeletions += st.deletions;
+    const binary = st.binary || isBinaryFormat(meta.path);
+    const additions = binary ? 0 : st.additions;
+    const deletions = binary ? 0 : st.deletions;
+    totalAdditions += additions;
+    totalDeletions += deletions;
 
     let patch = "";
-    if (!st.binary && !truncated) {
+    if (!binary && !truncated) {
       const pathspecs = meta.oldPath ? [meta.oldPath, meta.path] : [meta.path];
       const patchRes = await runGit(
         [...diffBaseArgs, `-U${contextLines}`, "--", ...pathspecs],
@@ -172,9 +176,9 @@ export async function getDiff(cwd: string, options: GetDiffOptions = {}): Promis
       path: meta.path,
       ...(meta.oldPath ? { oldPath: meta.oldPath } : {}),
       status: meta.status,
-      additions: st.additions,
-      deletions: st.deletions,
-      binary: st.binary,
+      additions,
+      deletions,
+      binary,
       patch,
     });
   }
@@ -184,20 +188,34 @@ export async function getDiff(cwd: string, options: GetDiffOptions = {}): Promis
     const untrackedPaths = untrackedRes.stdout.split("\0").filter(Boolean);
 
     for (const filePath of untrackedPaths) {
-      const numRes = await runGit(
-        ["diff", "--no-index", "--no-color", "--numstat", "-z", "--", "/dev/null", filePath],
-        { cwd, allowExitCodes: [0, 1] },
-      );
-      const parsed = [...parseNumstatZ(numRes.stdout).values()][0] ?? {
-        additions: 0,
-        deletions: 0,
-        binary: false,
-      };
-      totalAdditions += parsed.additions;
-      totalDeletions += parsed.deletions;
+      const knownBinary = isBinaryFormat(filePath);
+      const parsed = knownBinary
+        ? { additions: 0, deletions: 0, binary: true }
+        : (() => undefined)();
+      const numStats =
+        parsed ??
+        (await (async () => {
+          const numRes = await runGit(
+            ["diff", "--no-index", "--no-color", "--numstat", "-z", "--", "/dev/null", filePath],
+            { cwd, allowExitCodes: [0, 1] },
+          );
+          return (
+            [...parseNumstatZ(numRes.stdout).values()][0] ?? {
+              additions: 0,
+              deletions: 0,
+              binary: false,
+            }
+          );
+        })());
+
+      const binary = numStats.binary || knownBinary;
+      const additions = binary ? 0 : numStats.additions;
+      const deletions = binary ? 0 : numStats.deletions;
+      totalAdditions += additions;
+      totalDeletions += deletions;
 
       let patch = "";
-      if (!parsed.binary && !truncated) {
+      if (!binary && !truncated) {
         const patchRes = await runGit(
           ["diff", "--no-index", "--no-color", `-U${contextLines}`, "--", "/dev/null", filePath],
           { cwd, allowExitCodes: [0, 1] },
@@ -214,9 +232,9 @@ export async function getDiff(cwd: string, options: GetDiffOptions = {}): Promis
       files.push({
         path: filePath,
         status: "untracked",
-        additions: parsed.additions,
-        deletions: parsed.deletions,
-        binary: parsed.binary,
+        additions,
+        deletions,
+        binary,
         patch,
       });
     }
@@ -224,6 +242,73 @@ export async function getDiff(cwd: string, options: GetDiffOptions = {}): Promis
 
   return {
     baseRef: resolvedBase,
+    files,
+    totalAdditions,
+    totalDeletions,
+    truncated,
+  };
+}
+
+/**
+ * Computes a structured diff between two git refs/commits/trees without mutating the working tree.
+ */
+export async function getDiffBetweenRefs(
+  cwd: string,
+  fromRef: string,
+  toRef: string,
+  options: { readonly contextLines?: number; readonly maxPatchBytes?: number } = {},
+): Promise<WorkspaceDiff> {
+  const contextLines = options.contextLines ?? 3;
+  const maxPatchBytes = options.maxPatchBytes ?? 2 * 1024 * 1024;
+  const baseArgs = ["diff", "--no-color", "--no-ext-diff", "-M", fromRef, toRef];
+
+  const [nameStatusRes, numstatRes] = await Promise.all([
+    runGit([...baseArgs, "--name-status", "-z"], { cwd }),
+    runGit([...baseArgs, "--numstat", "-z"], { cwd }),
+  ]);
+
+  const metas = parseNameStatusZ(nameStatusRes.stdout);
+  const stats = parseNumstatZ(numstatRes.stdout);
+  const files: DiffFile[] = [];
+  let totalAdditions = 0;
+  let totalDeletions = 0;
+  let usedBytes = 0;
+  let truncated = false;
+
+  for (const meta of metas) {
+    const st = stats.get(meta.path) ?? { additions: 0, deletions: 0, binary: false };
+    const binary = st.binary || isBinaryFormat(meta.path);
+    const additions = binary ? 0 : st.additions;
+    const deletions = binary ? 0 : st.deletions;
+    totalAdditions += additions;
+    totalDeletions += deletions;
+
+    let patch = "";
+    if (!binary && !truncated) {
+      const pathspecs = meta.oldPath ? [meta.oldPath, meta.path] : [meta.path];
+      const patchRes = await runGit([...baseArgs, `-U${contextLines}`, "--", ...pathspecs], { cwd });
+      const bytes = Buffer.byteLength(patchRes.stdout, "utf8");
+      if (usedBytes + bytes > maxPatchBytes) {
+        truncated = true;
+      } else {
+        patch = patchRes.stdout;
+        usedBytes += bytes;
+      }
+    }
+
+    files.push({
+      path: meta.path,
+      ...(meta.oldPath ? { oldPath: meta.oldPath } : {}),
+      status: meta.status,
+      additions,
+      deletions,
+      binary,
+      patch,
+    });
+  }
+
+  return {
+    baseRef: fromRef,
     files,
     totalAdditions,
     totalDeletions,

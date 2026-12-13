@@ -3,7 +3,7 @@ import { rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { GitError, getRepoRoot, resolveRef, runGit } from "./exec.ts";
-import { getDiff, type WorkspaceDiff } from "./diff.ts";
+import { getDiff, getDiffBetweenRefs, type DiffFile, type WorkspaceDiff } from "./diff.ts";
 
 const DEFAULT_NAMESPACE = "refs/git-workspace/checkpoints";
 
@@ -148,6 +148,78 @@ export async function diffFromCheckpoint(
     includeUntracked: true,
     ...(options.contextLines !== undefined ? { contextLines: options.contextLines } : {}),
   });
+}
+
+/**
+ * Computes a structured diff between two saved checkpoints without touching the working tree.
+ */
+export async function diffBetweenCheckpoints(
+  cwd: string,
+  fromCheckpointId: string,
+  toCheckpointId: string,
+  options: CheckpointNamespaceOptions & { readonly contextLines?: number } = {},
+): Promise<WorkspaceDiff> {
+  const fromRef = refFor(fromCheckpointId, options.namespace);
+  const toRef = refFor(toCheckpointId, options.namespace);
+  const [fromOid, toOid] = await Promise.all([resolveRef(cwd, fromRef), resolveRef(cwd, toRef)]);
+  if (!fromOid) {
+    throw new GitError(`Checkpoint "${fromCheckpointId}" not found (${fromRef}).`, {
+      args: ["rev-parse", fromRef],
+      cwd,
+      exitCode: 1,
+      stderr: "",
+    });
+  }
+  if (!toOid) {
+    throw new GitError(`Checkpoint "${toCheckpointId}" not found (${toRef}).`, {
+      args: ["rev-parse", toRef],
+      cwd,
+      exitCode: 1,
+      stderr: "",
+    });
+  }
+  return getDiffBetweenRefs(cwd, fromOid, toOid, {
+    ...(options.contextLines !== undefined ? { contextLines: options.contextLines } : {}),
+  });
+}
+
+export interface TurnChangeAttribution {
+  /** Files modified or added during the turn (since `preTurnCheckpointId`). */
+  readonly turnFiles: ReadonlyArray<DiffFile>;
+  /** Files already dirty before the turn started and untouched during the turn. */
+  readonly preExistingFiles: ReadonlyArray<DiffFile>;
+}
+
+/**
+ * Splits current workspace changes (against HEAD) into files touched during a turn vs. files
+ * that were already dirty before `preTurnCheckpointId` was captured.
+ */
+export async function attributeTurnChanges(
+  cwd: string,
+  preTurnCheckpointId: string,
+  options: CheckpointNamespaceOptions & { readonly postTurnCheckpointId?: string } = {},
+): Promise<TurnChangeAttribution> {
+  const [overall, turnDiff] = await Promise.all([
+    getDiff(cwd, { includeUntracked: true }),
+    options.postTurnCheckpointId
+      ? diffBetweenCheckpoints(cwd, preTurnCheckpointId, options.postTurnCheckpointId, options)
+      : diffFromCheckpoint(cwd, preTurnCheckpointId, options),
+  ]);
+
+  const turnPaths = new Set<string>();
+  for (const f of turnDiff.files) {
+    turnPaths.add(f.path);
+    if (f.oldPath) turnPaths.add(f.oldPath);
+  }
+
+  const preExistingFiles = overall.files.filter(
+    (f) => !turnPaths.has(f.path) && (!f.oldPath || !turnPaths.has(f.oldPath)),
+  );
+
+  return {
+    turnFiles: turnDiff.files,
+    preExistingFiles,
+  };
 }
 
 /**

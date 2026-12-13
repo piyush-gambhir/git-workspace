@@ -1,6 +1,18 @@
+export { isBinaryFormat } from "./binary.ts";
 export {
+  commitAll,
+  getDefaultBranch,
+  listBranches,
+  pushBranch,
+  type BranchInfo,
+  type CommitAllOptions,
+  type PushBranchOptions,
+} from "./branch.ts";
+export {
+  attributeTurnChanges,
   createCheckpoint,
   deleteCheckpoint,
+  diffBetweenCheckpoints,
   diffFromCheckpoint,
   listCheckpoints,
   pruneCheckpoints,
@@ -8,9 +20,11 @@ export {
   type CheckpointInfo,
   type CheckpointNamespaceOptions,
   type CreateCheckpointOptions,
+  type TurnChangeAttribution,
 } from "./checkpoint.ts";
 export {
   getDiff,
+  getDiffBetweenRefs,
   type DiffFile,
   type DiffFileStatus,
   type GetDiffOptions,
@@ -26,6 +40,7 @@ export {
   type GitCommandOptions,
   type GitCommandResult,
 } from "./exec.ts";
+export { parseUnifiedPatch, type DiffHunk, type DiffLine } from "./patch.ts";
 export {
   getStatus,
   type StatusFile,
