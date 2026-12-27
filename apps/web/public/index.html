@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Git Workspace | A safer space for local changes</title>
+    <meta
+      name="description"
+      content="Use worktrees, structured diffs and recoverable checkpoints in a TypeScript tool with no runtime dependencies."
+    />
+    <link rel="stylesheet" href="site.css" />
+    <script defer src="site.js"></script>
+  </head>
+  <body id="top" style="--tone: #ffc3ab">
+    <header>
+      <div class="wrap">
+        <nav aria-label="Main">
+          <a href="#top" class="brand"
+            ><img
+              class="mark"
+              src="brands/git.png"
+              alt=""
+              width="24"
+              height="24"
+            />Git Workspace</a
+          >
+          <a href="#examples">Examples</a><a href="#setup">Setup</a>
+          <a href="https://github.com/piyush-gambhir/git-workspace#readme"
+            >Docs</a
+          ><a href="https://github.com/piyush-gambhir/git-workspace"
+            ><img
+              class="mark"
+              src="brands/github.png"
+              alt=""
+              width="24"
+              height="24"
+            />GitHub</a
+          >
+        </nav>
+        <div class="pitch">
+          <div>
+            <small
+              ><svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m18 16 4-4-4-4" />
+                <path d="m6 8-4 4 4 4" />
+                <path d="m14.5 4-5 16" /></svg
+              >Developer library · Open source</small
+            >
+            <h1>A safer space for local changes</h1>
+            <p>
+              Use worktrees, structured diffs and recoverable checkpoints in a
+              TypeScript tool with no runtime dependencies.
+            </p>
+            <div class="actions">
+              <a class="action" href="#setup"
+                >Get started
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" /></svg
+              ></a>
+              <a href="https://github.com/piyush-gambhir/git-workspace#readme"
+                >Read docs
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M7 7h10v10" />
+                  <path d="M7 17 17 7" /></svg
+              ></a>
+            </div>
+          </div>
+          <div
+            role="group"
+            class="showcase diff"
+            aria-label="Interactive preview"
+          >
+            <div class="surface">
+              <div class="chrome">
+                <img
+                  class="mark"
+                  src="brands/git.png"
+                  alt=""
+                  width="24"
+                  height="24"
+                /><strong>Git Workspace</strong><small>Sample</small>
+              </div>
+              <div class="stage" aria-live="polite">
+                <div class="scene">
+                  <small
+                    ><svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
+                      />
+                      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+                      <path d="M10 12.5 8 15l2 2.5" />
+                      <path d="m14 12.5 2 2.5-2 2.5" />
+                    </svg>
+                    src/header.ts</small
+                  ><b>+ 8 − 3</b
+                  ><code><em>+</em> export const height = 64</code>
+                </div>
+                <div class="scene" hidden>
+                  <small
+                    ><svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
+                      />
+                      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+                      <path d="M10 12.5 8 15l2 2.5" />
+                      <path d="m14 12.5 2 2.5-2 2.5" />
+                    </svg>
+                    src/theme.css</small
+                  ><b>+ 3 − 1</b><code><em>+</em> --surface: #fafafa</code>
+                </div>
+                <div class="scene" hidden>
+                  <small
+                    ><svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
+                      />
+                      <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+                      <path d="M10 12.5 8 15l2 2.5" />
+                      <path d="m14 12.5 2 2.5-2 2.5" />
+                    </svg>
+                    README.md</small
+                  ><b>+ 12 − 0</b><code><em>+</em> ## Local development</code>
+                </div>
+              </div>
+              <div class="switch" role="group" aria-label="Preview options">
+                <button aria-pressed="true">Source</button
+                ><button aria-pressed="false">Styles</button
+                ><button aria-pressed="false">Docs</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="partners">
+        <span
+          ><img
+            class="mark"
+            src="brands/git.png"
+            alt=""
+            width="24"
+            height="24"
+          />Git</span
+        ><span
+          ><img
+            class="mark"
+            src="brands/typescript.png"
+            alt=""
+            width="24"
+            height="24"
+          />TypeScript</span
+        >
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="story">
+        <h2>See what changed before you restore</h2>
+        <p>
+          Inspect a sample working tree. A checkpoint records the files in that
+          tree without disturbing what you already staged for the next commit.
+        </p>
+      </div>
+      <section id="examples">
+        <div>
+          <h2>Walkthrough</h2>
+          <div class="choices" role="group" aria-label="Examples">
+            <button aria-controls="panel-0" aria-pressed="true">Isolate</button
+            ><button aria-controls="panel-1" aria-pressed="false">
+              Compare</button
+            ><button aria-controls="panel-2" aria-pressed="false">
+              Recover
+            </button>
+          </div>
+        </div>
+        <div aria-live="polite" style="min-width: 0">
+          <div class="example" id="panel-0">
+            <pre><code>Git worktrees</code></pre>
+            <p>
+              Give each task its own checkout while keeping the main working
+              tree separate.
+            </p>
+          </div>
+          <div class="example" id="panel-1" hidden>
+            <pre><code>Live diffs</code></pre>
+            <p>
+              Read additions, deletions, renames and binary changes as
+              structured data.
+            </p>
+          </div>
+          <div class="example" id="panel-2" hidden>
+            <pre><code>Checkpoints</code></pre>
+            <p>
+              Capture tracked and untracked files with a temporary index so the
+              staging area stays intact.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section id="setup">
+        <div>
+          <h2>Get started</h2>
+          <p>
+            Use Node 22+, pnpm and Git in a local clone. The build emits the
+            JavaScript module and type definitions in dist.
+          </p>
+        </div>
+        <div class="install">
+          <pre><code>pnpm install
+pnpm check</code></pre>
+          <button class="copy">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+              <path
+                d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+              /></svg
+            ><span aria-live="polite">Copy</span>
+          </button>
+        </div>
+      </section>
+      <section class="notes">
+        <div>
+          <h2>Common questions</h2>
+          <a href="https://github.com/piyush-gambhir/git-workspace#readme"
+            ><svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 5v16" />
+              <path
+                d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"
+              />
+            </svg>
+            Project guide
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M7 7h10v10" />
+              <path d="M7 17 17 7" /></svg
+          ></a>
+        </div>
+        <div>
+          <details>
+            <summary>
+              What happens to the index?<svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <p>
+              Checkpoints use a temporary Git index. Your staged changes remain
+              in the original index.
+            </p>
+          </details>
+          <details>
+            <summary>
+              What does a diff include?<svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <p>
+              Read additions, deletions, renames, binary flags and unified
+              patches for tracked changes. Include untracked files when you need
+              a fuller snapshot.
+            </p>
+          </details>
+          <details>
+            <summary>
+              Where should I run an experiment?<svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <p>
+              Create a linked worktree with its own branch and base reference.
+              Capture a checkpoint there before edits and inspect the diff
+              before cleanup.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <a href="#top" class="brand"
+          ><img
+            class="mark"
+            src="brands/git.png"
+            alt=""
+            width="24"
+            height="24"
+          />Git Workspace</a
+        ><a href="https://github.com/piyush-gambhir/git-workspace#readme"
+          >Documentation</a
+        ><a href="https://github.com/piyush-gambhir/git-workspace/issues"
+          >Issues
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M7 7h10v10" />
+            <path d="M7 17 17 7" /></svg
+        ></a>
+      </div>
+      <div class="credit">
+        Independent project. Product names and logos belong to their respective
+        owners. <a href="brands/sources.md">Logo sources</a>
+      </div>
+    </footer>
+  </body>
+</html>
